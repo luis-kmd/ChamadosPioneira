@@ -36,6 +36,7 @@ select:disabled{background:#eceae6}
 .login-capa h1{font-size:clamp(2rem,4.5vw,3.5rem);max-width:12ch}
 .login-form{align-self:center;justify-self:center;width:min(360px,100%);padding:32px 16px;display:flex;flex-direction:column}
 .login-form .btn{margin-top:20px}
+.login-form .manter{margin-top:14px}
 .resumo{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px}
 .contador{font:inherit;text-align:left;cursor:pointer;background:#fff;border:1px solid var(--linha);border-top:4px solid var(--c);border-radius:8px;padding:10px 12px;color:var(--texto)}
 .contador b{display:block;font-size:1.8rem;line-height:1.1}
