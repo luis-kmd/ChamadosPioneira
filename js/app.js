@@ -66,7 +66,7 @@
           eu.papel === "admin" && link("#/usuarios", "Usuários"), link("#/conta", "Minha senha")),
         h("div", { class: "quem" }, h("span", {}, eu.nome),
           h("button", { class: "btn fantasma", onclick: async () => { await DB.sair(); eu = null; location.hash = ""; desenhar(); } }, "Sair"))),
-      DEMO && h("div", { class: "faixa-demo" }, "Modo demonstração: os dados ficam só neste navegador. Configure o Supabase para usar de verdade."),
+      DEMO ? h("div", { class: "faixa-demo" }, "Modo demonstração: os dados ficam só neste navegador. Configure o Supabase para usar de verdade.") : "",
       h("main", { class: "pagina" }, conteudo));
   }
 
