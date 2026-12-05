@@ -3,7 +3,7 @@
   const PRIORIDADES = { baixa: "Baixa", media: "Média", alta: "Alta", critica: "Crítica" };
   const PESO = { critica: 4, alta: 3, media: 2, baixa: 1 };
   const STATUS = (window.STATUS = { aberto: "Aberto", andamento: "Em andamento", aguardando: "Aguardando solicitante", erp: "Enviado ao Solution ERP", encerrado: "Encerrado" });
-  const TIPOS = ["image/png", "image/jpeg", "image/webp", "image/gif", "application/pdf"];
+  const TIPOS = ["image/png", "image/jpeg", "image/webp", "image/gif"];
   const MAX = 5 * 1024 * 1024, MAX_ANEXOS = 5;
 
   let eu = null, relogio = null, colar = null, tela = 0;
@@ -48,13 +48,16 @@
   function telaLogin() {
     const u = h("input", { id: "u", autocomplete: "username", required: true, autocapitalize: "none" });
     const s = h("input", { id: "s", type: "password", autocomplete: "current-password", required: true });
+    const manter = h("input", { type: "checkbox" });
     const b = h("button", { class: "btn principal" }, "Entrar");
     raiz.replaceChildren(h("main", { class: "login" },
       h("section", { class: "login-capa" }, marca(), h("h1", {}, "Deu problema no sistema? Abre um chamado."), h("p", {}, "Matriz · Mossoró · Fortaleza")),
-      h("form", { class: "login-form", onsubmit: (ev) => { ev.preventDefault(); tentar(b, async () => { eu = await DB.entrar(u.value.trim().toLowerCase(), s.value); location.hash = "#/chamados"; desenhar(); }); } },
+      h("form", { class: "login-form", onsubmit: (ev) => { ev.preventDefault(); tentar(b, async () => { eu = await DB.entrar(u.value.trim().toLowerCase(), s.value, manter.checked); location.hash = "#/chamados"; desenhar(); }); } },
         h("h2", {}, "Entrar"),
         h("label", { for: "u" }, "Usuário"), u,
-        h("label", { for: "s" }, "Senha"), s, b,
+        h("label", { for: "s" }, "Senha"), s,
+        h("label", { class: "check manter" }, manter, " Manter conectado"),
+        h("p", { class: "dica" }, "Não marque em computador compartilhado."), b,
         DEMO && h("p", { class: "dica" }, "Modo demonstração. TI: luisao / 1234. Usuário: maria / 1234."))));
   }
 
@@ -154,7 +157,7 @@
     }
     async function juntar(lista) {
       for (let f of lista) {
-        if (!TIPOS.includes(f.type)) { aviso("Só imagens (PNG, JPG, WEBP, GIF) ou PDF.", true); continue; }
+        if (!TIPOS.includes(f.type)) { aviso("Só imagens (PNG, JPG, WEBP ou GIF).", true); continue; }
         try { f = await reduzir(f); } catch { aviso("Não consegui ler essa imagem.", true); continue; }
         if (f.size > MAX) { aviso(`"${f.name}" passa de 5 MB.`, true); continue; }
         if (arquivos.length >= MAX_ANEXOS) { aviso("Máximo de 5 anexos.", true); break; }
