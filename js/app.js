@@ -51,7 +51,8 @@
     const manter = h("input", { type: "checkbox" });
     const b = h("button", { class: "btn principal" }, "Entrar");
     raiz.replaceChildren(h("main", { class: "login" },
-      h("section", { class: "login-capa" }, marca(), h("h1", {}, "Deu problema no sistema? Abre um chamado."), h("p", {}, "Matriz · Mossoró · Fortaleza")),
+      h("section", { class: "login-capa" }, h("p", { class: "chapeu" }, "Chamados de TI"),
+        h("div", { class: "destaque" }, h("h1", {}, "Deu problema no sistema? Abre um chamado."), h("img", { src: "logo.png?v=1", alt: "Pioneira, concessionária Yanmar" })), h("p", {}, "Matriz · Mossoró · Fortaleza")),
       h("form", { class: "login-form", onsubmit: (ev) => { ev.preventDefault(); tentar(b, async () => { eu = await DB.entrar(u.value.trim().toLowerCase(), s.value, manter.checked); location.hash = "#/chamados"; desenhar(); }); } },
         h("h2", {}, "Entrar"),
         h("label", { for: "u" }, "Usuário"), u,
