@@ -24,6 +24,15 @@
   const data = (iso) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
   const num = (c) => "#" + String(c.numero).padStart(4, "0");
   const selo = (classe, texto) => h("span", { class: "selo " + classe }, texto);
+  const PRAZO = { critica: 1, alta: 2, media: 4, baixa: 7 }; // dias corridos até destacar como atrasado
+  // "Aberto há X": só para chamados não encerrados
+  function idade(c) {
+    if (c.status === "encerrado") return null;
+    const min = Math.max(0, Math.floor((Date.now() - new Date(c.criado_em)) / 60000)), dias = Math.floor(min / 1440);
+    const tempo = dias ? `${dias} ${dias === 1 ? "dia" : "dias"}` : min >= 60 ? `${Math.floor(min / 60)} h` : `${min} min`;
+    const atrasado = c.status !== "aguardando" && min >= PRAZO[c.prioridade] * 1440;
+    return h("span", { class: "idade" + (atrasado ? " atrasado" : "") }, `Aberto há ${tempo}${atrasado ? " · atrasado" : ""}`);
+  }
 
   function aviso(texto, erro) {
     const el = h("div", { class: "aviso" + (erro ? " erro" : ""), role: "status" }, texto);
@@ -99,7 +108,7 @@
           h("span", { class: "num" }, num(c)),
           h("span", { class: "assunto" }, h("strong", {}, c.modulo), h("small", {}, c.erro),
             h("small", { class: "meta" }, [admin && c.autor_nome, c.filial, c.empresa, data(c.criado_em)].filter(Boolean).join(" · "))),
-          h("span", { class: "selos" }, selo("p-" + c.prioridade, PRIORIDADES[c.prioridade]), selo("s-" + c.status, STATUS[c.status])))) :
+          h("span", { class: "selos" }, idade(c), selo("p-" + c.prioridade, PRIORIDADES[c.prioridade]), selo("s-" + c.status, STATUS[c.status])))) :
         [h("p", { class: "vazio" }, todos.length ? "Nenhum chamado com esses filtros." : "Nenhum chamado ainda.")]));
       const novos = todos.filter((c) => c.status === "aberto").length;
       document.title = (admin && novos ? `(${novos}) ` : "") + "Chamados de TI · Pioneira";
@@ -264,7 +273,7 @@
       h("div", { class: admin ? "colunas" : "" },
         h("div", {},
           h("section", { class: "cartao" },
-            h("div", { class: "selos" }, selo("s-" + c.status, STATUS[c.status]), selo("p-" + c.prioridade, PRIORIDADES[c.prioridade])),
+            h("div", { class: "selos" }, selo("s-" + c.status, STATUS[c.status]), selo("p-" + c.prioridade, PRIORIDADES[c.prioridade]), idade(c)),
             h("p", { class: "meta" }, `${c.autor_nome} · ${c.filial} · ${c.empresa} · ${data(c.criado_em)}`),
             c.protocolo_erp && h("p", {}, h("b", {}, "Protocolo no Solution ERP: "), c.protocolo_erp),
             bloco("Módulo/Rotina:", c.modulo), bloco("Erro apresentado:", c.erro), bloco("Ação que gerou o erro:", c.acao),
