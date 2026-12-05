@@ -4,6 +4,25 @@
   const DEMO = !C.SUPABASE_URL || !C.SUPABASE_ANON_KEY;
   const agora = () => new Date().toISOString();
 
+  // "Manter conectado": marcado guarda a sessão no navegador; desmarcado, só enquanto a aba existir
+  const guardar = (area) => ({
+    ler: (k) => { try { return window[area].getItem(k); } catch { return null; } },
+    por: (k, v) => { try { window[area].setItem(k, v); } catch {} },
+    tirar: (k) => { try { window[area].removeItem(k); } catch {} }
+  });
+  const fixo = guardar("localStorage"), temporario = guardar("sessionStorage");
+  function cofre(chave) {
+    let manter = !temporario.ler(chave);
+    const area = () => (manter ? fixo : temporario);
+    const limpar = (k) => { fixo.tirar(k); temporario.tirar(k); };
+    return {
+      escolher(v) { limpar(chave); manter = v; },
+      getItem: (k) => area().ler(k),
+      setItem: (k, v) => area().por(k, v),
+      removeItem: limpar
+    };
+  }
+
   function demo() {
     const CH = "pioneira_demo", SES = "pioneira_demo_sessao";
     const inicial = () => ({
@@ -21,8 +40,8 @@
       catch { throw new Error("O armazenamento da demonstração encheu. Use anexos menores."); }
       memoria = d;
     };
-    let sessao = null;
-    try { sessao = sessionStorage.getItem(SES); } catch {}
+    const acesso = cofre(SES);
+    let sessao = acesso.getItem(SES);
     const eu = () => ler().perfis.find((p) => p.id === sessao && p.ativo) || null;
     const admin = () => eu()?.papel === "admin";
     const visivel = (c) => admin() || c.autor_id === sessao;
@@ -31,13 +50,13 @@
 
     return {
       async sessaoAtual() { return eu(); },
-      async entrar(u, s) {
+      async entrar(u, s, manter) {
         const p = ler().perfis.find((x) => x.usuario === u && x.senha === s && x.ativo);
         if (!p) throw new Error("Usuário ou senha incorretos.");
-        sessao = p.id; try { sessionStorage.setItem(SES, p.id); } catch {}
+        sessao = p.id; acesso.escolher(manter); acesso.setItem(SES, p.id);
         return p;
       },
-      async sair() { sessao = null; try { sessionStorage.removeItem(SES); } catch {} },
+      async sair() { sessao = null; acesso.removeItem(SES); },
       async listar() { return ler().chamados.filter(visivel); },
       async obter(id) {
         const d = ler(), c = d.chamados.find((x) => x.id === id && visivel(x));
@@ -76,7 +95,12 @@
   }
 
   function nuvem() {
-    const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
+    const CHAVE = "pioneira_auth";
+    // apaga sessões salvas pela versão anterior do site
+    try { Object.keys(localStorage).filter((k) => /^sb-.*-auth-token$/.test(k)).forEach(fixo.tirar); } catch {}
+    const acesso = cofre(CHAVE);
+    const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, { auth: { storage: acesso, storageKey: CHAVE } });
+    const encerrar = () => sb.auth.signOut({ scope: "local" }); // sai só deste navegador
     const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
     let uid = null;
     async function perfil() {
@@ -84,12 +108,13 @@
       uid = data.session?.user.id || null;
       if (!uid) return null;
       const p = ok(await sb.from("perfis").select("*").eq("id", uid).maybeSingle());
-      if (!p || !p.ativo) { await sb.auth.signOut(); return null; }
+      if (!p || !p.ativo) { await encerrar(); return null; }
       return p;
     }
     return {
       sessaoAtual: perfil,
-      async entrar(u, s) {
+      async entrar(u, s, manter) {
+        acesso.escolher(manter);
         const email = u.includes("@") ? u : `${u}@${C.DOMINIO_LOGIN}`;
         const { error } = await sb.auth.signInWithPassword({ email, password: s });
         if (error) throw new Error(error.message === "Invalid login credentials" ? "Usuário ou senha incorretos." : error.message);
@@ -97,7 +122,7 @@
         if (!p) throw new Error("Usuário desativado ou sem perfil. Fale com o TI.");
         return p;
       },
-      async sair() { await sb.auth.signOut(); },
+      async sair() { await encerrar(); },
       async listar() {
         const tudo = [];
         for (let i = 0; ; i += 1000) {
