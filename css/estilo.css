@@ -46,8 +46,8 @@ select:disabled{background:#eceae6}
 .contador b{display:block;font-size:1.8rem;line-height:1.1}
 .contador span{font-size:.85rem;color:var(--suave)}
 .contador.marcado{box-shadow:0 0 0 2px var(--grafite)}
-.s-aberto{--c:#c8102e;--f:#fde6e9} .s-andamento{--c:#1d5fbf;--f:#e5effd} .s-aguardando{--c:#a86b00;--f:#fdf0d5} .s-erp{--c:#6b3fa0;--f:#f0e8f9} .s-encerrado{--c:#2e7d4f;--f:#e3f3e9}
-.p-baixa{--c:#5f7d63;--f:#e8f0e9} .p-media{--c:#9a7400;--f:#fcf3cf} .p-alta{--c:#c25400;--f:#fde8d8} .p-critica{--c:#b00020;--f:#fbdde1}
+.s-aberto{--c:#c8102e;--f:#fde6e9} .s-andamento{--c:#1d5fbf;--f:#e5effd} .s-aguardando{--c:#855400;--f:#fdf0d5} .s-erp{--c:#6b3fa0;--f:#f0e8f9} .s-encerrado{--c:#236b40;--f:#e3f3e9}
+.p-baixa{--c:#46634a;--f:#e8f0e9} .p-media{--c:#735700;--f:#fcf3cf} .p-alta{--c:#9e4300;--f:#fde8d8} .p-critica{--c:#b00020;--f:#fbdde1}
 .selo{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.8rem;font-weight:700;color:var(--c);background:var(--f);white-space:nowrap}
 .selos{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
@@ -92,7 +92,12 @@ aside input{margin-bottom:8px}
 form.cartao.usuario{grid-template-columns:repeat(5,1fr);padding:20px}
 .aviso{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--grafite);color:#fff;padding:12px 20px;border-radius:8px;z-index:9;max-width:calc(100% - 32px);box-shadow:0 6px 24px #0004}
 .aviso.erro{background:var(--vermelho-esc)}
+.idade{font-size:.8rem;color:var(--suave);white-space:nowrap}
+.idade.atrasado{color:#b00020;font-weight:700}
 @media(max-width:820px){
+ .btn,.topo nav a,input:not([type=checkbox]):not([type=radio]),select,.prioridades label,.check{min-height:44px}
+ .topo nav a,.zona label.btn,a.btn{display:inline-flex;align-items:center;justify-content:center}
+ .tirar{width:44px;height:44px}
  .login,.colunas,.dupla{grid-template-columns:1fr}
  .destaque{flex-direction:column;align-items:flex-start;gap:20px} .destaque h1{flex:none} .destaque img{flex:none;width:220px;align-self:center}
  .login-capa{padding:28px;border-right:0;border-bottom:8px solid var(--grafite)}
