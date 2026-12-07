@@ -155,7 +155,7 @@
       empresa.disabled = !matriz;
     };
     filial.addEventListener("change", ajustar); ajustar(); empresa.required = true;
-    const modulo = h("input", { id: "modulo", required: true, maxlength: 200, placeholder: "Ex.: Faturamento > Emissão de nota" });
+    const modulo = h("input", { id: "modulo", required: true, maxlength: 200, placeholder: "Ex.: Faturamento > Emissão de nota - Rotina 7080" });
     const erro = h("textarea", { id: "erro", required: true, maxlength: 5000, rows: 4, placeholder: "O que apareceu na tela? Copie a mensagem, se der." });
     const acao = h("textarea", { id: "acao", required: true, maxlength: 5000, rows: 4, placeholder: "O que você estava fazendo quando o erro apareceu?" });
 
