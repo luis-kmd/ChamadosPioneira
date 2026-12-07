@@ -90,7 +90,8 @@
         if (d.perfis.some((p) => p.usuario === n.usuario)) throw new Error("Esse usuário já existe.");
         d.perfis.push({ ...n, id: crypto.randomUUID(), ativo: true }); gravar(d);
       },
-      async trocarSenha(s) { const d = ler(); d.perfis.find((p) => p.id === sessao).senha = s; gravar(d); }
+      async trocarSenha(s) { const d = ler(); d.perfis.find((p) => p.id === sessao).senha = s; gravar(d); },
+      async redefinirSenha(id, s) { const d = ler(); d.perfis.find((p) => p.id === id).senha = s; gravar(d); }
     };
   }
 
@@ -110,6 +111,16 @@
       const p = ok(await sb.from("perfis").select("*").eq("id", uid).maybeSingle());
       if (!p || !p.ativo) { await encerrar(); return null; }
       return p;
+    }
+    async function funcao(corpo) {
+      const { data, error } = await sb.functions.invoke("admin-usuarios", { body: corpo });
+      if (error) {
+        let m = "Não consegui falar com o servidor. Confira se a função admin-usuarios foi publicada.";
+        try { const j = await error.context.json(); if (j?.erro) m = j.erro; } catch {}
+        throw new Error(m);
+      }
+      if (data?.erro) throw new Error(data.erro);
+      return data;
     }
     return {
       sessaoAtual: perfil,
@@ -151,7 +162,10 @@
       async urlAnexo(a) { return ok(await sb.storage.from("anexos").createSignedUrl(a.caminho, 3600)).signedUrl; },
       async perfis() { return ok(await sb.from("perfis").select("*").order("nome")); },
       async salvarPerfil(id, m) { ok(await sb.from("perfis").update(m).eq("id", id).select().single()); },
-      async trocarSenha(password) { ok(await sb.auth.updateUser({ password })); }
+      async trocarSenha(password) { ok(await sb.auth.updateUser({ password })); },
+      // criar usuário e redefinir senha passam pela Edge Function "admin-usuarios" (só admin)
+      async criarUsuario(n) { return funcao({ acao: "criar", usuario: n.usuario, nome: n.nome, filial: n.filial, senha: n.senha }); },
+      async redefinirSenha(id, senha) { return funcao({ acao: "senha", id, senha }); }
     };
   }
 
