@@ -6,7 +6,7 @@
   const TIPOS = ["image/png", "image/jpeg", "image/webp", "image/gif"];
   const MAX = 5 * 1024 * 1024, MAX_ANEXOS = 5;
 
-  let eu = null, relogio = null, colar = null, tela = 0;
+  let eu = null, relogio = null, colar = null, tela = 0, ultimo = null;
   const filtro = { status: "ativos", filial: "", prioridade: "", busca: "" };
   const raiz = document.getElementById("app");
 
@@ -155,7 +155,7 @@
       empresa.disabled = !matriz;
     };
     filial.addEventListener("change", ajustar); ajustar(); empresa.required = true;
-    const modulo = h("input", { id: "modulo", required: true, maxlength: 200, placeholder: "Ex.: Faturamento > Emissão de nota - Rotina 7080" });
+    const modulo = h("input", { id: "modulo", required: true, maxlength: 200, placeholder: "Ex.: Faturamento > Emissão de nota" });
     const erro = h("textarea", { id: "erro", required: true, maxlength: 5000, rows: 4, placeholder: "O que apareceu na tela? Copie a mensagem, se der." });
     const acao = h("textarea", { id: "acao", required: true, maxlength: 5000, rows: 4, placeholder: "O que você estava fazendo quando o erro apareceu?" });
 
@@ -291,26 +291,49 @@
     }, 20000);
   }
 
+  const gerarSenha = () => {
+    const c = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789"; // sem letras parecidas (l, I, O, 0)
+    return [...crypto.getRandomValues(new Uint8Array(10))].map((x) => c[x % c.length]).join("");
+  };
+
   async function telaUsuarios(vez) {
     const perfis = await DB.perfis();
     if (vez !== tela) return;
+    const mostrar = (usuario, senha) => { ultimo = { usuario, senha }; desenhar(); };
     const linhas = perfis.map((p) => {
       const nome = h("input", { value: p.nome, "aria-label": "Nome" });
       const filial = h("select", { "aria-label": "Filial" }, opcoes(FILIAIS.map((f) => [f, f]), p.filial));
       const papel = h("select", { "aria-label": "Perfil", disabled: p.id === eu.id }, opcoes([["usuario", "Usuário"], ["admin", "TI (administrador)"]], p.papel));
       const ativo = h("input", { type: "checkbox", checked: p.ativo, disabled: p.id === eu.id });
-      return h("div", { class: "usuario" }, h("b", {}, p.usuario), nome, filial, papel, h("label", { class: "check" }, ativo, " Ativo"),
-        h("button", { class: "btn", onclick: (e) => tentar(e.target, async () => { await DB.salvarPerfil(p.id, { nome: nome.value.trim() || p.nome, filial: filial.value, papel: papel.value, ativo: ativo.checked }); aviso("Salvo."); }) }, "Salvar"));
+      const nova = h("input", { type: "text", placeholder: "Nova senha (mín. 8)", autocomplete: "off", maxlength: 72, "aria-label": "Nova senha de " + p.usuario });
+      const gerar = h("button", { type: "button", class: "btn", onclick: () => { nova.value = gerarSenha(); } }, "Gerar");
+      const trocar = h("button", { type: "button", class: "btn", onclick: (e) => {
+        if (nova.value.length < 8) return aviso("A senha precisa ter pelo menos 8 caracteres.", true);
+        tentar(e.target, async () => { await DB.redefinirSenha(p.id, nova.value); mostrar(p.usuario, nova.value); });
+      } }, "Trocar senha");
+      return h("div", { class: "usuario-bloco" },
+        h("div", { class: "usuario" }, h("b", {}, p.usuario), nome, filial, papel, h("label", { class: "check" }, ativo, " Ativo"),
+          h("button", { class: "btn", onclick: (e) => tentar(e.target, async () => { await DB.salvarPerfil(p.id, { nome: nome.value.trim() || p.nome, filial: filial.value, papel: papel.value, ativo: ativo.checked }); aviso("Salvo."); }) }, "Salvar")),
+        h("div", { class: "senha-linha" }, nova, gerar, trocar));
     });
-    let novo;
-    if (DEMO) {
-      const i = (n, ph) => h("input", { name: n, placeholder: ph, "aria-label": ph, required: true });
-      novo = h("form", { class: "cartao usuario", onsubmit: (e) => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); d.usuario = d.usuario.trim().toLowerCase(); tentar(null, async () => { await DB.criarUsuario({ ...d, papel: "usuario" }); desenhar(); }); } },
-        i("usuario", "usuário"), i("nome", "Nome"), i("senha", "Senha"), h("select", { name: "filial", "aria-label": "Filial" }, opcoes(FILIAIS.map((f) => [f, f]))), h("button", { class: "btn principal" }, "Criar usuário"));
-    } else {
-      novo = h("p", { class: "cartao" }, `Para criar um usuário: Supabase > Authentication > Users > Add user. E-mail: nome@${CONFIG.DOMINIO_LOGIN}, defina a senha e marque "Auto Confirm User". Depois ajuste nome e filial aqui.`);
-    }
-    casca([h("div", { class: "titulo" }, h("h1", {}, "Usuários")), novo, h("section", { class: "cartao" }, linhas)]);
+    const i = (n, ph, extra) => h("input", { name: n, placeholder: ph, "aria-label": ph, required: true, autocomplete: "off", ...extra });
+    const novo = h("form", { class: "cartao usuario", onsubmit: (e) => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(e.target));
+      d.usuario = d.usuario.trim().toLowerCase(); d.nome = d.nome.trim();
+      tentar(e.target.querySelector("button"), async () => { await DB.criarUsuario({ ...d, papel: "usuario" }); mostrar(d.usuario, d.senha); });
+    } },
+      i("usuario", "usuário (ex.: maria.souza)", { pattern: "[a-z0-9._\\-]{3,30}", title: "3 a 30 letras minúsculas, números, ponto, hífen ou _" }),
+      i("nome", "Nome completo", { maxlength: 100 }),
+      i("senha", "Senha (mín. 8)", { minlength: 8, maxlength: 72, value: gerarSenha() }),
+      h("select", { name: "filial", "aria-label": "Filial" }, opcoes(FILIAIS.map((f) => [f, f]))),
+      h("button", { class: "btn principal" }, "Criar usuário"));
+    const u = ultimo;
+    const pronto = u && h("section", { class: "cartao pronto" },
+      h("p", {}, h("b", {}, "Pronto. Passe estes dados à pessoa: "), `usuário ${u.usuario} · senha ${u.senha}`),
+      h("p", { class: "dica" }, "Anote agora: a senha não aparece de novo. Peça para ela trocar em Minha senha."),
+      h("button", { class: "btn principal", onclick: () => copiar(`Usuário: ${u.usuario}\nSenha: ${u.senha}`) }, "Copiar"));
+    casca([h("div", { class: "titulo" }, h("h1", {}, "Usuários")), pronto, h("h2", {}, "Novo usuário"), novo, h("h2", {}, "Usuários cadastrados"), h("section", { class: "cartao" }, linhas)]);
   }
 
   function telaConta() {
@@ -331,6 +354,7 @@
       if (!eu) eu = await DB.sessaoAtual();
       if (!eu) return telaLogin();
       const [, pagina, id] = location.hash.split("/");
+      if (pagina !== "usuarios") ultimo = null;
       if (pagina === "novo") telaNovo();
       else if (pagina === "chamado" && id) await telaChamado(id, vez);
       else if (pagina === "usuarios" && eu.papel === "admin") await telaUsuarios(vez);
