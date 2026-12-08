@@ -115,8 +115,12 @@
     async function funcao(corpo) {
       const { data, error } = await sb.functions.invoke("admin-usuarios", { body: corpo });
       if (error) {
-        let m = "Não consegui falar com o servidor. Confira se a função admin-usuarios foi publicada.";
-        try { const j = await error.context.json(); if (j?.erro) m = j.erro; } catch {}
+        let m = "Sem resposta do servidor (rede, bloqueio ou função não publicada com o nome admin-usuarios).";
+        const r = error.context;
+        if (r && typeof r.json === "function") {
+          m = `Erro ${r.status} do servidor.`;
+          try { const j = await r.json(); m = j?.erro || (j?.message ? `${j.message} (código ${r.status})` : m); } catch {}
+        }
         throw new Error(m);
       }
       if (data?.erro) throw new Error(data.erro);
